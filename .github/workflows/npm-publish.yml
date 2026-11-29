@@ -18,6 +18,11 @@ on:
         default: "."
         required: false
         type: string
+      build:
+        description: "A command that builds the packages after installing, if installing doesn't build them"
+        default: ""
+        required: false
+        type: string
       node_version:
         description: "The version of Node to use"
         default: "24"
@@ -40,8 +45,8 @@ jobs:
         with:
           node-version: ${{ inputs.node_version }}
 
-      - if: inputs.package_manager == 'bun'
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      # Bun is set up for every repo, because some npm repos run their tests with it.
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
 
       - if: inputs.package_manager == 'pnpm'
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -78,6 +83,12 @@ jobs:
             pnpm) pnpm install --frozen-lockfile ;;
             *) echo "Unknown package_manager: $PACKAGE_MANAGER"; exit 1 ;;
           esac
+
+      - name: Build
+        if: inputs.build != ''
+        env:
+          BUILD: ${{ inputs.build }}
+        run: bash -c "$BUILD"
 
       - name: Test
         env:
