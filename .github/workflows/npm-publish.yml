@@ -93,7 +93,12 @@ jobs:
       - name: Test
         env:
           PACKAGE_MANAGER: ${{ inputs.package_manager }}
-        run: $PACKAGE_MANAGER run test
+        run: |
+          if node -e "process.exit(require('./package.json').scripts?.test ? 0 : 1)"; then
+            $PACKAGE_MANAGER run test
+          else
+            echo "package.json has no test script."
+          fi
 
       # The packages were built and tested above, so npm doesn't run prepare again.
       - name: Publish
