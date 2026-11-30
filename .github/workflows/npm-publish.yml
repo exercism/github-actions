@@ -100,6 +100,33 @@ jobs:
             echo "package.json has no test script."
           fi
 
+      # npm publishes a package even when its built files are missing, so check that
+      # every file named by main, module and exports will be in it.
+      - name: Check the built files are in each package
+        env:
+          PACKAGES: ${{ inputs.packages }}
+        run: |
+          for dir in $PACKAGES; do
+            (cd "$dir" && npm pack --dry-run --json --ignore-scripts > "$RUNNER_TEMP/pack.json" && node -e '
+              const pkg = require(process.cwd() + "/package.json");
+              const packed = JSON.parse(require("fs").readFileSync(process.env.RUNNER_TEMP + "/pack.json", "utf8"));
+              const pack = Array.isArray(packed) ? packed[0] : Object.values(packed)[0];
+              const files = new Set(pack.files.map((file) => file.path));
+              const named = [];
+              const add = (value) => {
+                if (typeof value === "string") named.push(value.replace(/^\.\//, ""));
+                else if (value && typeof value === "object") Object.values(value).forEach(add);
+              };
+              [pkg.main, pkg.module, pkg.exports].forEach(add);
+              const missing = named.filter((file) => !file.includes("*") && !files.has(file));
+              if (missing.length) {
+                console.error(`${pkg.name} would be published without: ${missing.join(", ")}`);
+                console.error("If installing does not build the package, set the build input.");
+                process.exit(1);
+              }
+            ')
+          done
+
       # The packages were built and tested above, so npm doesn't run prepare again.
       - name: Publish
         env:
