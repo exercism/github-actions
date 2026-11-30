@@ -105,7 +105,9 @@ jobs:
       - name: Check the built files are in each package
         env:
           PACKAGES: ${{ inputs.packages }}
+        # The single quotes hold JavaScript, so ${...} in them is for node.
         run: |
+          # shellcheck disable=SC2016
           for dir in $PACKAGES; do
             (cd "$dir" && npm pack --dry-run --json --ignore-scripts > "$RUNNER_TEMP/pack.json" && node -e '
               const pkg = require(process.cwd() + "/package.json");
