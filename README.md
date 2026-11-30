@@ -368,6 +368,48 @@ jobs:
     uses: exercism/github-actions/.github/workflow/link-checker.yml@main
 ```
 
+## Reusable workflow: npm-publish
+
+The `npm-publish` reusable workflow builds, tests and publishes a repository's npm packages when a version tag is pushed.
+It uses npm's [trusted publishing][npm-trusted-publishing], so the repository doesn't need an npm token.
+
+### Inputs
+
+| Name              | Description                                                                        | Type     | Required | Default |
+| ----------------- | ---------------------------------------------------------------------------------- | -------- | -------- | ------- |
+| `package_manager` | The tool that installs, builds and tests the repository: `npm`, `bun` or `pnpm`    | `string` | No       | `npm`   |
+| `packages`        | The folders of the packages to publish, separated by spaces, in publishing order   | `string` | No       | `.`     |
+| `build`           | A command that builds the packages, for repositories where installing doesn't      | `string` | No       | (none)  |
+| `node_version`    | The version of Node to use                                                         | `string` | No       | `24`    |
+
+### Setup
+
+1. npm only lets an existing package have a trusted publisher, so publish the first version by hand.
+2. Set up the trusted publisher, naming the repository and its own workflow file (`publish.yml` in the example below).
+   npm expires it if nothing is published within two days.
+3. To release, push a tag that matches the version in `package.json`, such as `v1.2.3`.
+
+### Example
+
+```yaml
+name: Publish
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    uses: exercism/github-actions/.github/workflows/npm-publish.yml@main
+    with:
+      package_manager: bun
+```
+
 [configlet]: https://exercism.org/docs/building/configlet
 [configlet-lint]: https://exercism.org/docs/building/configlet/lint
 [lychee]: https://github.com/lycheeverse/lychee#readme
+[npm-trusted-publishing]: https://docs.npmjs.com/trusted-publishers

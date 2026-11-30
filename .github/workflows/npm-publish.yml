@@ -1,0 +1,139 @@
+name: Publish to npm
+
+# Publishes a repo's npm packages when a version tag is pushed.
+# npm accepts the publish through trusted publishing, so the repo needs no npm token.
+# Each package needs a trusted publisher on npmjs.com that names the calling repo
+# and the calling workflow's filename (such as publish.yml), not this file.
+
+on:
+  workflow_call:
+    inputs:
+      package_manager:
+        description: "The tool that installs, builds and tests the repo: npm, bun or pnpm"
+        default: "npm"
+        required: false
+        type: string
+      packages:
+        description: "The folders of the packages to publish, separated by spaces, in the order to publish them"
+        default: "."
+        required: false
+        type: string
+      build:
+        description: "A command that builds the packages after installing, if installing doesn't build them"
+        default: ""
+        required: false
+        type: string
+      node_version:
+        description: "The version of Node to use"
+        default: "24"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ inputs.node_version }}
+
+      # Bun is set up for every repo, because some npm repos run their tests with it.
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+
+      - if: inputs.package_manager == 'pnpm'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      # Trusted publishing needs npm 11.5.1 or later.
+      - name: Check the npm version
+        run: |
+          npm_version="$(npm --version)"
+          if [ "$(printf '%s\n' 11.5.1 "$npm_version" | sort -V | head -1)" != "11.5.1" ]; then
+            echo "npm $npm_version is too old for trusted publishing. Use a newer node_version."
+            exit 1
+          fi
+
+      - name: Check the tag matches each package's version
+        env:
+          PACKAGES: ${{ inputs.packages }}
+        run: |
+          for dir in $PACKAGES; do
+            version="v$(node -p "require('./$dir/package.json').version")"
+            if [ "$GITHUB_REF_NAME" != "$version" ]; then
+              echo "The tag $GITHUB_REF_NAME does not match $dir/package.json ($version)."
+              exit 1
+            fi
+          done
+
+      # Installing also runs each package's prepare script, which builds it.
+      - name: Install and build
+        env:
+          PACKAGE_MANAGER: ${{ inputs.package_manager }}
+        run: |
+          case "$PACKAGE_MANAGER" in
+            npm) npm ci ;;
+            bun) bun install --frozen-lockfile ;;
+            pnpm) pnpm install --frozen-lockfile ;;
+            *) echo "Unknown package_manager: $PACKAGE_MANAGER"; exit 1 ;;
+          esac
+
+      - name: Build
+        if: inputs.build != ''
+        env:
+          BUILD: ${{ inputs.build }}
+        run: bash -c "$BUILD"
+
+      - name: Test
+        env:
+          PACKAGE_MANAGER: ${{ inputs.package_manager }}
+        run: |
+          if node -e "process.exit(require('./package.json').scripts?.test ? 0 : 1)"; then
+            $PACKAGE_MANAGER run test
+          else
+            echo "package.json has no test script."
+          fi
+
+      # npm publishes a package even when its built files are missing, so check that
+      # every file named by main, module and exports will be in it.
+      - name: Check the built files are in each package
+        env:
+          PACKAGES: ${{ inputs.packages }}
+        # The single quotes hold JavaScript, so ${...} in them is for node.
+        run: |
+          # shellcheck disable=SC2016
+          for dir in $PACKAGES; do
+            (cd "$dir" && npm pack --dry-run --json --ignore-scripts > "$RUNNER_TEMP/pack.json" && node -e '
+              const pkg = require(process.cwd() + "/package.json");
+              const packed = JSON.parse(require("fs").readFileSync(process.env.RUNNER_TEMP + "/pack.json", "utf8"));
+              const pack = Array.isArray(packed) ? packed[0] : Object.values(packed)[0];
+              const files = new Set(pack.files.map((file) => file.path));
+              const named = [];
+              const add = (value) => {
+                if (typeof value === "string") named.push(value.replace(/^\.\//, ""));
+                else if (value && typeof value === "object") Object.values(value).forEach(add);
+              };
+              [pkg.main, pkg.module, pkg.exports].forEach(add);
+              const missing = named.filter((file) => !file.includes("*") && !files.has(file));
+              if (missing.length) {
+                console.error(`${pkg.name} would be published without: ${missing.join(", ")}`);
+                console.error("If installing does not build the package, set the build input.");
+                process.exit(1);
+              }
+            ')
+          done
+
+      # The packages were built and tested above, so npm doesn't run prepare again.
+      - name: Publish
+        env:
+          PACKAGES: ${{ inputs.packages }}
+        run: |
+          for dir in $PACKAGES; do
+            (cd "$dir" && npm publish --access public --ignore-scripts)
+          done
