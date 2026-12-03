@@ -1,0 +1,58 @@
+name: Publish to RubyGems
+
+# Publishes a repo's gem to RubyGems when a version tag is pushed.
+# RubyGems accepts the publish through trusted publishing, so the repo needs no API key.
+# The gem needs a trusted publisher on rubygems.org that names the calling repo
+# and the calling workflow's filename (such as publish.yml), not this file.
+# The Rakefile needs `require 'bundler/gem_tasks'`, which defines `rake release`.
+
+on:
+  workflow_call:
+    inputs:
+      ruby_version:
+        description: "The version of Ruby to use"
+        default: "3.4"
+        required: false
+        type: string
+      test_command:
+        description: "The command that tests the gem before it is published. Leave it empty to skip the tests."
+        default: "bundle exec rake test"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1.346.0
+        with:
+          ruby-version: ${{ inputs.ruby_version }}
+          bundler-cache: true
+
+      - name: Check the tag matches the gem's version
+        run: |
+          version="v$(ruby -e 'puts Gem::Specification.load(Dir["*.gemspec"].first).version')"
+          if [ "$GITHUB_REF_NAME" != "$version" ]; then
+            echo "The tag $GITHUB_REF_NAME does not match the gemspec version ($version)."
+            exit 1
+          fi
+
+      - name: Test
+        if: inputs.test_command != ''
+        env:
+          TEST_COMMAND: ${{ inputs.test_command }}
+        run: bash -c "$TEST_COMMAND"
+
+      # The tag already exists, so `rake release` skips tagging and pushing,
+      # and only builds the gem and pushes it to RubyGems.
+      - uses: rubygems/release-gem@2654a0fe0dc39725c07fe84d7fe863a084f2424e # v1.5.0
