@@ -39,3 +39,31 @@ jobs:
       - name: Run configlet fmt
         run: configlet fmt
         if: ${{inputs.fmt}}
+
+      # The website keeps an exercise's record after the exercise leaves config.json.
+      # If a later exercise reuses the slug, the two records clash, so exercises must be deprecated instead.
+      - name: Check that no exercises are removed
+        if: ${{ github.event_name == 'pull_request' }}
+        run: |
+          # On pull requests, HEAD is GitHub's merge of the PR into the base branch, and its first parent is the base branch.
+          git fetch --no-tags --depth=2 origin "$GITHUB_SHA"
+          if ! git cat-file -e HEAD^1:config.json 2>/dev/null; then
+            exit 0
+          fi
+
+          exercises='[.exercises | objects | (.concept, .practice) | arrays | .[]] | map({uuid, slug})'
+          removed=$(jq -n -r \
+            --argjson base "$(git show HEAD^1:config.json | jq "$exercises")" \
+            --argjson head "$(jq "$exercises" config.json)" \
+            '($head | map(.uuid)) as $kept | $base[] | select(.uuid as $uuid | $kept | index($uuid) | not) | "- \(.slug) (\(.uuid))"')
+
+          if [ -n "$removed" ]; then
+            echo '::error file=config.json::This PR removes exercises from config.json. Keep them and set "status": "deprecated" instead.'
+            echo "This PR removes these exercises from config.json, or changes their uuids:"
+            echo "$removed"
+            echo
+            echo "Exercism keeps a record of every exercise that has been on the track."
+            echo "If an exercise leaves config.json and a later exercise uses the same slug, the two will clash on the website."
+            echo 'To retire an exercise, keep its entry in config.json, with the same uuid, and set "status": "deprecated".'
+            exit 1
+          fi

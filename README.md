@@ -10,6 +10,9 @@ Currently, two commands are supported:
 - `configlet lint`: check if a track's configuration files are properly structured (see [the docs][configlet-lint])
 - `configlet fmt`: check if the track's files are properly formatted
 
+On pull requests, the workflow fails if the PR removes an exercise from `config.json` (or changes its uuid).
+To retire an exercise, keep its entry in `config.json` and set `"status": "deprecated"`.
+
 ### Inputs
 
 The commands can be enabled or disabled via two boolean inputs:
