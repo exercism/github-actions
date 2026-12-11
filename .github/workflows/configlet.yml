@@ -58,12 +58,12 @@ jobs:
             '($head | map(.uuid)) as $kept | $base[] | select(.uuid as $uuid | $kept | index($uuid) | not) | "- \(.slug) (\(.uuid))"')
 
           if [ -n "$removed" ]; then
-            echo "::error file=config.json::This PR removes exercises from config.json. Keep them and set \"status\": \"deprecated\" instead."
+            echo '::error file=config.json::This PR removes exercises from config.json. Keep them and set "status": "deprecated" instead.'
             echo "This PR removes these exercises from config.json, or changes their uuids:"
             echo "$removed"
             echo
             echo "Exercism keeps a record of every exercise that has been on the track."
             echo "If an exercise leaves config.json and a later exercise uses the same slug, the two will clash on the website."
-            echo "To retire an exercise, keep its entry in config.json, with the same uuid, and set \"status\": \"deprecated\"."
+            echo 'To retire an exercise, keep its entry in config.json, with the same uuid, and set "status": "deprecated".'
             exit 1
           fi
