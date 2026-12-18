@@ -221,14 +221,20 @@ There are the input parameters:
 
 ### Secrets
 
-These are the secrets that the workflow requires:
+These are the secrets that the workflow uses:
 
 | Name                        | Description                                           | Type     | Required |
 | --------------------------- | ----------------------------------------------------- | -------- | -------- |
 | `AWS_ACCOUNT_ID`            | The AWS account ID used to determine the ECR registry | `string` | Yes      |
 | `AWS_REGION`                | The AWS region used to determine the ECR registry     | `string` | Yes      |
-| `AWS_ECR_ACCESS_KEY_ID`     | The access key ID used to log into AWS ECR            | `string` | Yes      |
-| `AWS_ECR_SECRET_ACCESS_KEY` | The secret access key ID used to log into AWS ECR     | `string` | Yes      |
+| `AWS_ECR_ACCESS_KEY_ID`     | Ignored, and will be removed                          | `string` | No       |
+| `AWS_ECR_SECRET_ACCESS_KEY` | Ignored, and will be removed                          | `string` | No       |
+
+### Deploying with an AWS role
+
+The workflow deploys the function with the calling repo's AWS role, using GitHub's OpenID Connect token.
+The role is named `github-<repo name>`, such as `github-rosetta` for the `exercism/rosetta` repo.
+To get the token, the calling job must grant the `id-token: write` permission, as the example below does.
 
 ### Example: default
 
@@ -259,13 +265,13 @@ jobs:
   deploy-lambda:
     uses: exercism/github-actions/.github/workflows/deploy-lambda.yml@main
     needs: build-and-push-image
+    permissions:
+      id-token: write
     with:
       function_name: snippet_extractor
     secrets:
       AWS_ACCOUNT_ID: ${{secrets.AWS_ACCOUNT_ID}}
       AWS_REGION: ${{secrets.AWS_REGION}}
-      AWS_ECR_ACCESS_KEY_ID: ${{secrets.AWS_LAMBDA_ACCESS_KEY_ID}}
-      AWS_ECR_SECRET_ACCESS_KEY: ${{secrets.AWS_LAMBDA_SECRET_ACCESS_KEY}}
 ```
 
 Note that the deploy lambda workflow depends on the Docker image already having been pushed to ECR, which is done in the `build-and-push-image` job.
