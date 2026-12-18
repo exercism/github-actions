@@ -18,12 +18,6 @@ on:
       AWS_REGION:
         description: "The AWS region used to determine the ECR registry"
         required: true
-      AWS_ECR_ACCESS_KEY_ID:
-        description: "Ignored. The workflow deploys with the calling repo's AWS role. This secret will be removed."
-        required: false
-      AWS_ECR_SECRET_ACCESS_KEY:
-        description: "Ignored. The workflow deploys with the calling repo's AWS role. This secret will be removed."
-        required: false
 
 permissions:
   id-token: write

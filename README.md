@@ -221,14 +221,12 @@ There are the input parameters:
 
 ### Secrets
 
-These are the secrets that the workflow uses:
+These are the secrets that the workflow requires:
 
-| Name                        | Description                                           | Type     | Required |
-| --------------------------- | ----------------------------------------------------- | -------- | -------- |
-| `AWS_ACCOUNT_ID`            | The AWS account ID used to determine the ECR registry | `string` | Yes      |
-| `AWS_REGION`                | The AWS region used to determine the ECR registry     | `string` | Yes      |
-| `AWS_ECR_ACCESS_KEY_ID`     | Ignored, and will be removed                          | `string` | No       |
-| `AWS_ECR_SECRET_ACCESS_KEY` | Ignored, and will be removed                          | `string` | No       |
+| Name             | Description                                           | Type     | Required |
+| ---------------- | ----------------------------------------------------- | -------- | -------- |
+| `AWS_ACCOUNT_ID` | The AWS account ID used to determine the ECR registry | `string` | Yes      |
+| `AWS_REGION`     | The AWS region used to determine the ECR registry     | `string` | Yes      |
 
 ### Deploying with an AWS role
 
