@@ -18,14 +18,9 @@ on:
       AWS_REGION:
         description: "The AWS region used to determine the ECR registry"
         required: true
-      AWS_ECR_ACCESS_KEY_ID:
-        description: "The access key ID used to log into AWS ECR"
-        required: true
-      AWS_ECR_SECRET_ACCESS_KEY:
-        description: "The secret access key ID used to log into AWS ECR"
-        required: true
 
-permissions: {}
+permissions:
+  id-token: write
 
 jobs:
   deploy:
@@ -35,11 +30,20 @@ jobs:
       ECR_REGISTRY: ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.${{ secrets.AWS_REGION }}.amazonaws.com
 
     steps:
+      - name: Assume the repo's AWS role
+        id: aws
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/github-${{ github.event.repository.name }}
+          aws-region: ${{ secrets.AWS_REGION }}
+          output-credentials: true
+
       - name: Deploy lambda
         uses: appleboy/lambda-action@bdbe5c99e38d855e0fa2ae1aba355da64c860a57
         with:
-          aws_access_key_id: ${{ secrets.AWS_ECR_ACCESS_KEY_ID }}
-          aws_secret_access_key: ${{ secrets.AWS_ECR_SECRET_ACCESS_KEY }}
+          aws_access_key_id: ${{ steps.aws.outputs.aws-access-key-id }}
+          aws_secret_access_key: ${{ steps.aws.outputs.aws-secret-access-key }}
+          aws_session_token: ${{ steps.aws.outputs.aws-session-token }}
           aws_region: ${{ secrets.AWS_REGION }}
           function_name: ${{ inputs.function_name }}
           image_uri: ${{ env.ECR_REGISTRY }}/${{ inputs.image_name || github.event.repository.name }}:production
