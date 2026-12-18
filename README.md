@@ -105,16 +105,22 @@ Which registry you want the built image to be pushed to can be enabled or disabl
 
 ### Secrets
 
-These are the secrets that the workflow requires:
+These are the secrets that the workflow uses:
 
 | Name                        | Description                                           | Type     | Required |
 | --------------------------- | ----------------------------------------------------- | -------- | -------- |
 | `AWS_ACCOUNT_ID`            | The AWS account ID used to determine the ECR registry | `string` | Yes      |
 | `AWS_REGION`                | The AWS region used to determine the ECR registry     | `string` | Yes      |
-| `AWS_ECR_ACCESS_KEY_ID`     | The access key ID used to log into AWS ECR            | `string` | Yes      |
-| `AWS_ECR_SECRET_ACCESS_KEY` | The secret access key ID used to log into AWS ECR     | `string` | Yes      |
+| `AWS_ECR_ACCESS_KEY_ID`     | The access key ID used to log into AWS ECR            | `string` | No       |
+| `AWS_ECR_SECRET_ACCESS_KEY` | The secret access key ID used to log into AWS ECR     | `string` | No       |
 | `DOCKERHUB_USERNAME`        | The username used to log into Docker Hub              | `string` | Yes      |
 | `DOCKERHUB_PASSWORD`        | The password used to log into Docker Hub              | `string` | Yes      |
+
+### Logging into AWS ECR
+
+If the calling workflow passes no `AWS_ECR_ACCESS_KEY_ID`, the workflow logs into AWS ECR with the `github-tooling-publish` AWS role, using GitHub's OpenID Connect token.
+To get that token, the calling workflow must grant the `id-token: write` permission, as the examples below do.
+If the calling workflow passes `AWS_ECR_ACCESS_KEY_ID` and `AWS_ECR_SECRET_ACCESS_KEY`, the workflow logs in with that key.
 
 ### Example: default (push to AWS ECR and Docker Hub)
 
@@ -132,6 +138,7 @@ on:
 
 permissions:
   contents: write
+  id-token: write
 
 jobs:
   build-and-push-image:
@@ -139,8 +146,6 @@ jobs:
     secrets:
       AWS_ACCOUNT_ID: ${{secrets.AWS_ACCOUNT_ID}}
       AWS_REGION: ${{secrets.AWS_REGION}}
-      AWS_ECR_ACCESS_KEY_ID: ${{secrets.AWS_ECR_ACCESS_KEY_ID}}
-      AWS_ECR_SECRET_ACCESS_KEY: ${{secrets.AWS_ECR_SECRET_ACCESS_KEY}}
       DOCKERHUB_USERNAME: ${{secrets.DOCKERHUB_USERNAME}}
       DOCKERHUB_PASSWORD: ${{secrets.DOCKERHUB_PASSWORD}}
 ```
@@ -161,6 +166,7 @@ on:
 
 permissions:
   contents: write
+  id-token: write
 
 jobs:
   build-and-push-image:
@@ -170,8 +176,6 @@ jobs:
     secrets:
       AWS_ACCOUNT_ID: ${{secrets.AWS_ACCOUNT_ID}}
       AWS_REGION: ${{secrets.AWS_REGION}}
-      AWS_ECR_ACCESS_KEY_ID: ${{secrets.AWS_ECR_ACCESS_KEY_ID}}
-      AWS_ECR_SECRET_ACCESS_KEY: ${{secrets.AWS_ECR_SECRET_ACCESS_KEY}}
       DOCKERHUB_USERNAME: ${{secrets.DOCKERHUB_USERNAME}}
       DOCKERHUB_PASSWORD: ${{secrets.DOCKERHUB_PASSWORD}}
 ```
@@ -201,8 +205,6 @@ jobs:
     secrets:
       AWS_ACCOUNT_ID: ${{secrets.AWS_ACCOUNT_ID}}
       AWS_REGION: ${{secrets.AWS_REGION}}
-      AWS_ECR_ACCESS_KEY_ID: ${{secrets.AWS_ECR_ACCESS_KEY_ID}}
-      AWS_ECR_SECRET_ACCESS_KEY: ${{secrets.AWS_ECR_SECRET_ACCESS_KEY}}
       DOCKERHUB_USERNAME: ${{secrets.DOCKERHUB_USERNAME}}
       DOCKERHUB_PASSWORD: ${{secrets.DOCKERHUB_PASSWORD}}
 ```
@@ -221,7 +223,7 @@ There are the input parameters:
 
 ### Secrets
 
-These are the secrets that the workflow requires:
+These are the secrets that the workflow uses:
 
 | Name                        | Description                                           | Type     | Required |
 | --------------------------- | ----------------------------------------------------- | -------- | -------- |
