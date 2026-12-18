@@ -27,18 +27,17 @@ on:
         default: "linux/amd64"
         required: false
         type: string
+      aws_role:
+        description: "The name of the AWS role used to log into AWS ECR"
+        default: "github-tooling-publish"
+        required: false
+        type: string
     secrets:
       AWS_ACCOUNT_ID:
         description: "The AWS account ID used to determine the ECR registry"
         required: true
       AWS_REGION:
         description: "The AWS region used to determine the ECR registry"
-        required: true
-      AWS_ECR_ACCESS_KEY_ID:
-        description: "The access key ID used to log into AWS ECR"
-        required: true
-      AWS_ECR_SECRET_ACCESS_KEY:
-        description: "The secret access key ID used to log into AWS ECR"
         required: true
       DOCKERHUB_USERNAME:
         description: "The username used to log into Docker Hub"
@@ -52,6 +51,7 @@ on:
 
 permissions:
   contents: write
+  id-token: write
 
 jobs:
   build-and-push:
@@ -100,13 +100,18 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_PASSWORD }}
 
+      - name: Assume the AWS role for ECR
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        if: ${{steps.dockerfile-exists.outputs.result == 'true' && inputs.aws_ecr}}
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/${{ inputs.aws_role }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
       - name: Login to ECR
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
         if: ${{steps.dockerfile-exists.outputs.result == 'true' && inputs.aws_ecr}}
         with:
           registry: ${{ env.ECR_REGISTRY }}
-          username: ${{ secrets.AWS_ECR_ACCESS_KEY_ID }}
-          password: ${{ secrets.AWS_ECR_SECRET_ACCESS_KEY }}
 
       - name: Build Docker image
         if: ${{steps.dockerfile-exists.outputs.result == 'true' && (inputs.docker_hub || inputs.aws_ecr)}}

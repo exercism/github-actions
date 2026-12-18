@@ -107,14 +107,19 @@ Which registry you want the built image to be pushed to can be enabled or disabl
 
 These are the secrets that the workflow requires:
 
-| Name                        | Description                                           | Type     | Required |
-| --------------------------- | ----------------------------------------------------- | -------- | -------- |
-| `AWS_ACCOUNT_ID`            | The AWS account ID used to determine the ECR registry | `string` | Yes      |
-| `AWS_REGION`                | The AWS region used to determine the ECR registry     | `string` | Yes      |
-| `AWS_ECR_ACCESS_KEY_ID`     | The access key ID used to log into AWS ECR            | `string` | Yes      |
-| `AWS_ECR_SECRET_ACCESS_KEY` | The secret access key ID used to log into AWS ECR     | `string` | Yes      |
-| `DOCKERHUB_USERNAME`        | The username used to log into Docker Hub              | `string` | Yes      |
-| `DOCKERHUB_PASSWORD`        | The password used to log into Docker Hub              | `string` | Yes      |
+| Name                 | Description                                           | Type     | Required |
+| -------------------- | ----------------------------------------------------- | -------- | -------- |
+| `AWS_ACCOUNT_ID`     | The AWS account ID used to determine the ECR registry | `string` | Yes      |
+| `AWS_REGION`         | The AWS region used to determine the ECR registry     | `string` | Yes      |
+| `DOCKERHUB_USERNAME` | The username used to log into Docker Hub              | `string` | Yes      |
+| `DOCKERHUB_PASSWORD` | The password used to log into Docker Hub              | `string` | Yes      |
+
+### Logging into AWS ECR
+
+The workflow logs into AWS ECR with an AWS role, using GitHub's OpenID Connect token.
+By default it uses the `github-tooling-publish` role.
+To use a different role, pass its name in the `aws_role` input, as the [deploy-lambda example](#reusable-workflow-deploy-lambda) does.
+To get the OpenID Connect token, every calling workflow must grant the `id-token: write` permission, as the examples below do.
 
 ### Example: default (push to AWS ECR and Docker Hub)
 
@@ -132,6 +137,7 @@ on:
 
 permissions:
   contents: write
+  id-token: write
 
 jobs:
   build-and-push-image:
@@ -139,8 +145,6 @@ jobs:
     secrets:
       AWS_ACCOUNT_ID: ${{secrets.AWS_ACCOUNT_ID}}
       AWS_REGION: ${{secrets.AWS_REGION}}
-      AWS_ECR_ACCESS_KEY_ID: ${{secrets.AWS_ECR_ACCESS_KEY_ID}}
-      AWS_ECR_SECRET_ACCESS_KEY: ${{secrets.AWS_ECR_SECRET_ACCESS_KEY}}
       DOCKERHUB_USERNAME: ${{secrets.DOCKERHUB_USERNAME}}
       DOCKERHUB_PASSWORD: ${{secrets.DOCKERHUB_PASSWORD}}
 ```
@@ -161,6 +165,7 @@ on:
 
 permissions:
   contents: write
+  id-token: write
 
 jobs:
   build-and-push-image:
@@ -170,8 +175,6 @@ jobs:
     secrets:
       AWS_ACCOUNT_ID: ${{secrets.AWS_ACCOUNT_ID}}
       AWS_REGION: ${{secrets.AWS_REGION}}
-      AWS_ECR_ACCESS_KEY_ID: ${{secrets.AWS_ECR_ACCESS_KEY_ID}}
-      AWS_ECR_SECRET_ACCESS_KEY: ${{secrets.AWS_ECR_SECRET_ACCESS_KEY}}
       DOCKERHUB_USERNAME: ${{secrets.DOCKERHUB_USERNAME}}
       DOCKERHUB_PASSWORD: ${{secrets.DOCKERHUB_PASSWORD}}
 ```
@@ -192,6 +195,7 @@ on:
 
 permissions:
   contents: write
+  id-token: write
 
 jobs:
   build-and-push-image:
@@ -201,8 +205,6 @@ jobs:
     secrets:
       AWS_ACCOUNT_ID: ${{secrets.AWS_ACCOUNT_ID}}
       AWS_REGION: ${{secrets.AWS_REGION}}
-      AWS_ECR_ACCESS_KEY_ID: ${{secrets.AWS_ECR_ACCESS_KEY_ID}}
-      AWS_ECR_SECRET_ACCESS_KEY: ${{secrets.AWS_ECR_SECRET_ACCESS_KEY}}
       DOCKERHUB_USERNAME: ${{secrets.DOCKERHUB_USERNAME}}
       DOCKERHUB_PASSWORD: ${{secrets.DOCKERHUB_PASSWORD}}
 ```
@@ -248,15 +250,16 @@ on:
 
 permissions:
   contents: write
+  id-token: write
 
 jobs:
   build-and-push-image:
     uses: exercism/github-actions/.github/workflows/docker-build-push-image.yml@main
+    with:
+      aws_role: github-snippet-extractor
     secrets:
       AWS_ACCOUNT_ID: ${{secrets.AWS_ACCOUNT_ID}}
       AWS_REGION: ${{secrets.AWS_REGION}}
-      AWS_ECR_ACCESS_KEY_ID: ${{secrets.AWS_LAMBDA_ACCESS_KEY_ID}}
-      AWS_ECR_SECRET_ACCESS_KEY: ${{secrets.AWS_LAMBDA_SECRET_ACCESS_KEY}}
       DOCKERHUB_USERNAME: ${{secrets.DOCKERHUB_USERNAME}}
       DOCKERHUB_PASSWORD: ${{secrets.DOCKERHUB_PASSWORD}}
 
