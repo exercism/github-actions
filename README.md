@@ -111,16 +111,15 @@ These are the secrets that the workflow uses:
 | --------------------------- | ----------------------------------------------------- | -------- | -------- |
 | `AWS_ACCOUNT_ID`            | The AWS account ID used to determine the ECR registry | `string` | Yes      |
 | `AWS_REGION`                | The AWS region used to determine the ECR registry     | `string` | Yes      |
-| `AWS_ECR_ACCESS_KEY_ID`     | The access key ID used to log into AWS ECR            | `string` | No       |
-| `AWS_ECR_SECRET_ACCESS_KEY` | The secret access key ID used to log into AWS ECR     | `string` | No       |
+| `AWS_ECR_ACCESS_KEY_ID`     | Ignored, and will be removed                          | `string` | No       |
+| `AWS_ECR_SECRET_ACCESS_KEY` | Ignored, and will be removed                          | `string` | No       |
 | `DOCKERHUB_USERNAME`        | The username used to log into Docker Hub              | `string` | Yes      |
 | `DOCKERHUB_PASSWORD`        | The password used to log into Docker Hub              | `string` | Yes      |
 
 ### Logging into AWS ECR
 
-If the calling workflow passes no `AWS_ECR_ACCESS_KEY_ID`, the workflow logs into AWS ECR with the `github-tooling-publish` AWS role, using GitHub's OpenID Connect token.
-To get that token, the calling workflow must grant the `id-token: write` permission, as the examples below do.
-If the calling workflow passes `AWS_ECR_ACCESS_KEY_ID` and `AWS_ECR_SECRET_ACCESS_KEY`, the workflow logs in with that key.
+The workflow logs into AWS ECR with the `github-tooling-publish` AWS role, using GitHub's OpenID Connect token.
+To get that token, every calling workflow must grant the `id-token: write` permission, as the examples below do.
 
 ### Example: default (push to AWS ECR and Docker Hub)
 
@@ -196,6 +195,7 @@ on:
 
 permissions:
   contents: write
+  id-token: write
 
 jobs:
   build-and-push-image:
@@ -223,7 +223,7 @@ There are the input parameters:
 
 ### Secrets
 
-These are the secrets that the workflow uses:
+These are the secrets that the workflow requires:
 
 | Name                        | Description                                           | Type     | Required |
 | --------------------------- | ----------------------------------------------------- | -------- | -------- |
