@@ -105,16 +105,14 @@ Which registry you want the built image to be pushed to can be enabled or disabl
 
 ### Secrets
 
-These are the secrets that the workflow uses:
+These are the secrets that the workflow requires:
 
-| Name                        | Description                                           | Type     | Required |
-| --------------------------- | ----------------------------------------------------- | -------- | -------- |
-| `AWS_ACCOUNT_ID`            | The AWS account ID used to determine the ECR registry | `string` | Yes      |
-| `AWS_REGION`                | The AWS region used to determine the ECR registry     | `string` | Yes      |
-| `AWS_ECR_ACCESS_KEY_ID`     | Ignored, and will be removed                          | `string` | No       |
-| `AWS_ECR_SECRET_ACCESS_KEY` | Ignored, and will be removed                          | `string` | No       |
-| `DOCKERHUB_USERNAME`        | The username used to log into Docker Hub              | `string` | Yes      |
-| `DOCKERHUB_PASSWORD`        | The password used to log into Docker Hub              | `string` | Yes      |
+| Name                 | Description                                           | Type     | Required |
+| -------------------- | ----------------------------------------------------- | -------- | -------- |
+| `AWS_ACCOUNT_ID`     | The AWS account ID used to determine the ECR registry | `string` | Yes      |
+| `AWS_REGION`         | The AWS region used to determine the ECR registry     | `string` | Yes      |
+| `DOCKERHUB_USERNAME` | The username used to log into Docker Hub              | `string` | Yes      |
+| `DOCKERHUB_PASSWORD` | The password used to log into Docker Hub              | `string` | Yes      |
 
 ### Logging into AWS ECR
 

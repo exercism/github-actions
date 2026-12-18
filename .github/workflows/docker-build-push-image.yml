@@ -39,12 +39,6 @@ on:
       AWS_REGION:
         description: "The AWS region used to determine the ECR registry"
         required: true
-      AWS_ECR_ACCESS_KEY_ID:
-        description: "Ignored. The workflow logs into AWS ECR with the AWS role named in aws_role. This secret will be removed."
-        required: false
-      AWS_ECR_SECRET_ACCESS_KEY:
-        description: "Ignored. The workflow logs into AWS ECR with the AWS role named in aws_role. This secret will be removed."
-        required: false
       DOCKERHUB_USERNAME:
         description: "The username used to log into Docker Hub"
         required: true
