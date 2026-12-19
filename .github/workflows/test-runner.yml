@@ -1,0 +1,19 @@
+name: Test Runner
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test-runner:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 2
+
+      - name: Test changed exercises
+        uses: exercism/github-actions/test-runner-ci@main
