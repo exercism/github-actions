@@ -82,23 +82,24 @@ if [[ "$has_test_runner" != true || "$IMAGE" == exercism/8th-test-runner ]]; the
   exit 0
 fi
 
-exercises=$(exercises_to_test)
-if [[ -z "$exercises" ]]; then
+changed=$(exercises_to_test)
+if [[ -z "$changed" ]]; then
   echo "No exercises to test"
   exit 0
 fi
+mapfile -t exercises <<< "$changed"
 
 docker pull --quiet "$IMAGE"
 
 # Test runners use several cores each, so one per core makes slow ones time out
-for exercise in $exercises; do
+for exercise in "${exercises[@]}"; do
   while (($(jobs -rp | wc -l) * 2 >= $(nproc))); do wait -n || true; done
   test_exercise "$exercise" &
 done
 wait
 
 failed=0
-for exercise in $exercises; do
+for exercise in "${exercises[@]}"; do
   slug=$(basename "$exercise")
   dir="$RUNNER_TEMP/$slug"
   if [[ -f "$dir.passed" ]]; then
