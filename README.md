@@ -378,6 +378,46 @@ jobs:
     uses: exercism/github-actions/.github/workflow/link-checker.yml@main
 ```
 
+## Reusable workflow: test-runner
+
+The `test-runner` reusable workflow tests a track's example solutions with the track's own test runner.
+It uses the published Docker image, which is the one that students' solutions run in.
+
+When a pull request changes an exercise, the workflow copies the example solution (or the exemplar, for a concept exercise) over the stub and runs the test runner on it.
+The solution must pass within 1 minute.
+If an exercise fails, the log names it and shows the test runner's output.
+
+The workflow also tests an exercise when the pull request changes its status in the track's `config.json` from `wip` or `deprecated` to a live one.
+
+The workflow skips:
+
+- exercises where the pull request only changes the docs, approaches or articles
+- exercises with the status `deprecated` or `wip` in the track's `config.json`
+
+The check passes straight away if there are no exercises to test, or if the track has no live test runner (`status.test_runner` isn't `true` in its `config.json`).
+
+### Inputs
+
+None.
+
+### Example
+
+```yaml
+name: Test Runner
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test-runner:
+    uses: exercism/github-actions/.github/workflows/test-runner.yml@main
+```
+
+The check is called `test-runner / test-runner` on the pull request.
+
 ## Reusable workflow: npm-publish
 
 The `npm-publish` reusable workflow builds, tests and publishes a repository's npm packages when a version tag is pushed.

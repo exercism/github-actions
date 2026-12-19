@@ -1,0 +1,11 @@
+name: 'Test changed exercises'
+description: "Run the example solutions of the exercises changed in a pull request on the track's test runner"
+
+runs:
+  using: "composite"
+  steps:
+    - run: $GITHUB_ACTION_PATH/test-changed-exercises.sh
+      shell: bash
+      env:
+        IMAGE: exercism/${{ github.event.repository.name }}-test-runner
+        TIMEOUT_SECONDS: 60
