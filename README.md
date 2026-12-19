@@ -107,12 +107,13 @@ Which registry you want the built image to be pushed to can be enabled or disabl
 
 These are the secrets that the workflow requires:
 
-| Name                 | Description                                           | Type     | Required |
-| -------------------- | ----------------------------------------------------- | -------- | -------- |
-| `AWS_ACCOUNT_ID`     | The AWS account ID used to determine the ECR registry | `string` | Yes      |
-| `AWS_REGION`         | The AWS region used to determine the ECR registry     | `string` | Yes      |
-| `DOCKERHUB_USERNAME` | The username used to log into Docker Hub              | `string` | Yes      |
-| `DOCKERHUB_PASSWORD` | The password used to log into Docker Hub              | `string` | Yes      |
+| Name             | Description                                           | Type     | Required |
+| ---------------- | ----------------------------------------------------- | -------- | -------- |
+| `AWS_ACCOUNT_ID` | The AWS account ID used to determine the ECR registry | `string` | Yes      |
+| `AWS_REGION`     | The AWS region used to determine the ECR registry     | `string` | Yes      |
+
+The workflow ignores the `DOCKERHUB_USERNAME` and `DOCKERHUB_PASSWORD` secrets.
+It still accepts them so that older calling workflows keep working, and you can remove them from yours.
 
 ### Logging into AWS ECR
 
@@ -120,6 +121,13 @@ The workflow logs into AWS ECR with an AWS role, using GitHub's OpenID Connect t
 By default it uses the `github-tooling-publish` role.
 To use a different role, pass its name in the `aws_role` input, as the [deploy-lambda example](#reusable-workflow-deploy-lambda) does.
 To get the OpenID Connect token, every calling workflow must grant the `id-token: write` permission, as the examples below do.
+
+### Logging into Docker Hub
+
+The workflow logs into Docker Hub through the `exercism` organisation's OpenID Connect connection.
+The connection lets a repo's `main` branch push images to the `exercism` organisation on Docker Hub.
+A new repo that pushes to Docker Hub needs its Docker Hub repository added to the connection first.
+Like the ECR login, the Docker Hub login needs the `id-token: write` permission.
 
 ### Example: default (push to AWS ECR and Docker Hub)
 
@@ -145,8 +153,6 @@ jobs:
     secrets:
       AWS_ACCOUNT_ID: ${{secrets.AWS_ACCOUNT_ID}}
       AWS_REGION: ${{secrets.AWS_REGION}}
-      DOCKERHUB_USERNAME: ${{secrets.DOCKERHUB_USERNAME}}
-      DOCKERHUB_PASSWORD: ${{secrets.DOCKERHUB_PASSWORD}}
 ```
 
 ### Example: only push to AWS ECR
@@ -175,8 +181,6 @@ jobs:
     secrets:
       AWS_ACCOUNT_ID: ${{secrets.AWS_ACCOUNT_ID}}
       AWS_REGION: ${{secrets.AWS_REGION}}
-      DOCKERHUB_USERNAME: ${{secrets.DOCKERHUB_USERNAME}}
-      DOCKERHUB_PASSWORD: ${{secrets.DOCKERHUB_PASSWORD}}
 ```
 
 ### Example: only push to Docker Hub
@@ -205,8 +209,6 @@ jobs:
     secrets:
       AWS_ACCOUNT_ID: ${{secrets.AWS_ACCOUNT_ID}}
       AWS_REGION: ${{secrets.AWS_REGION}}
-      DOCKERHUB_USERNAME: ${{secrets.DOCKERHUB_USERNAME}}
-      DOCKERHUB_PASSWORD: ${{secrets.DOCKERHUB_PASSWORD}}
 ```
 
 ## Reusable workflow: deploy-lambda
@@ -260,8 +262,6 @@ jobs:
     secrets:
       AWS_ACCOUNT_ID: ${{secrets.AWS_ACCOUNT_ID}}
       AWS_REGION: ${{secrets.AWS_REGION}}
-      DOCKERHUB_USERNAME: ${{secrets.DOCKERHUB_USERNAME}}
-      DOCKERHUB_PASSWORD: ${{secrets.DOCKERHUB_PASSWORD}}
 
   deploy-lambda:
     uses: exercism/github-actions/.github/workflows/deploy-lambda.yml@main

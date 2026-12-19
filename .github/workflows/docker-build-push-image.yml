@@ -40,11 +40,11 @@ on:
         description: "The AWS region used to determine the ECR registry"
         required: true
       DOCKERHUB_USERNAME:
-        description: "The username used to log into Docker Hub"
-        required: true
+        description: "No longer used. Remove it from the calling workflow."
+        required: false
       DOCKERHUB_PASSWORD:
-        description: "The password used to log into Docker Hub"
-        required: true
+        description: "No longer used. Remove it from the calling workflow."
+        required: false
       DOCKER_BUILD_ARGS:
         description: "Docker build arguments"
         required: false
@@ -96,9 +96,11 @@ jobs:
       - name: Login to DockerHub
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
         if: ${{steps.dockerfile-exists.outputs.result == 'true' && inputs.docker_hub}}
+        env:
+          # This ID can be public. To log in, a workflow also needs an OpenID Connect token that matches the connection's rules.
+          DOCKERHUB_OIDC_CONNECTIONID: <connection id>
         with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_PASSWORD }}
+          username: exercism
 
       - name: Assume the AWS role for ECR
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
